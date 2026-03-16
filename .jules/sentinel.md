@@ -1,0 +1,5 @@
+## 2024-05-24 - Hardcoded API Key Exposure and App Battery Drain
+
+**Vulnerability:** A hardcoded YouTube API key string existed directly in `lib/secrets.dart` which could be exposed via decompiling the application or uploading the code to a public repository. Additionally, an infinite stream timer caused a major battery drain in `lib/controllers/audio_player_controller.dart`.
+**Learning:** Hardcoding secrets exposes the API key to malicious actors, putting application security and quotas at risk. Battery drain problems are often related to stream listeners failing to stop periodic background timers correctly when no widget is listening.
+**Prevention:** Never hardcode secrets; instead, inject secrets via `--dart-define` to be loaded at build time securely via `String.fromEnvironment`. Always handle background timers in streams using `StreamController.broadcast` and implement `onListen` / `onCancel` methods correctly to conserve battery.

@@ -1,5 +1,5 @@
 class Secrets {
-  // TODO: Add your YouTube Data API Key here.
-  // Obtain one from https://console.cloud.google.com/apis/credentials
-  static const String youtubeApiKey = 'YOUR_API_KEY_HERE';
+  // Use --dart-define=YOUTUBE_API_KEY=your_key at build time
+  // Do NOT hardcode API keys in source code!
+  static const String youtubeApiKey = String.fromEnvironment('YOUTUBE_API_KEY', defaultValue: '');
 }

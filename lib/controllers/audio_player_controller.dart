@@ -43,9 +43,25 @@ class AudioPlayerController extends ChangeNotifier {
   List<SongModel> get songs => _songs;
 
   // Streams - Route directly from AudioService (with null safety)
+  Timer? _positionTimer;
+  late final StreamController<Duration> _positionStreamController =
+      StreamController<Duration>.broadcast(
+    onListen: () {
+      if (_audioHandler != null) {
+        _positionTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+          _positionStreamController.add(_audioHandler!.playbackState.value.updatePosition);
+        });
+      }
+    },
+    onCancel: () {
+      _positionTimer?.cancel();
+      _positionTimer = null;
+    },
+  );
+
   Stream<Duration> get positionStream {
     if (_audioHandler == null) return Stream.value(Duration.zero);
-    return Stream.periodic(const Duration(milliseconds: 200), (_) => _audioHandler!.playbackState.value.updatePosition);
+    return _positionStreamController.stream;
   }
   
   Duration get position => _audioHandler?.playbackState.value.updatePosition ?? Duration.zero;
@@ -563,5 +579,12 @@ class AudioPlayerController extends ChangeNotifier {
   /// Clear current stream song (when switching to local)
   void clearStreamSong() {
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _positionTimer?.cancel();
+    _positionStreamController.close();
+    super.dispose();
   }
 }

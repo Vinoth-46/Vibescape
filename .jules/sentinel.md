@@ -1,0 +1,4 @@
+## 2024-05-24 - [CRITICAL] Hardcoded YouTube API Key
+**Vulnerability:** The YouTube API key (`youtubeApiKey`) was hardcoded as a string directly in `lib/secrets.dart`. This is a critical security risk because if committed, the key is permanently exposed in version control and can easily be extracted from the compiled app by malicious actors.
+**Learning:** Hardcoded secrets are a common anti-pattern, especially in open-source projects or when developers prioritize convenience during development. It's crucial to ensure that any sensitive credential needed at runtime or compile time is fetched securely.
+**Prevention:** Avoid hardcoding any secrets in the codebase. Use compile-time environment variables like `String.fromEnvironment('YOUTUBE_API_KEY')` or runtime configuration loaded securely, and ensure that `.env` files or specific configuration files containing keys are added to `.gitignore`.

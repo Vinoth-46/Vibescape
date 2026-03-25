@@ -1,0 +1,4 @@
+## 2024-05-18 - [Fix hardcoded secrets and battery drain]
+**Vulnerability:** Hardcoded API key in `lib/secrets.dart` which could lead to sensitive information exposure if committed to version control. Also fixed a battery drain issue caused by an infinite background timer in `positionStream` of `lib/controllers/audio_player_controller.dart`.
+**Learning:** Hardcoded strings for API keys should be avoided, and instead, environment variables should be parsed using `String.fromEnvironment`. Unmanaged streams running continuously without proper pause/stop mechanisms can cause memory leaks and drain battery significantly.
+**Prevention:** Use `String.fromEnvironment` for sensitive API keys. Use cached `StreamController`s and attach `Timer.periodic` only when there are active listeners to prevent background resources from running indefinitely. Always implement `dispose()` method in `ChangeNotifier` to clean up resources like Streams and Timers.

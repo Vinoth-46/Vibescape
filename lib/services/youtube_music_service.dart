@@ -31,6 +31,11 @@ class YouTubeMusicService {
   /// Search for songs on YouTube using Data API v3
   Future<List<StreamSongModel>> searchSongs(String query) async {
     try {
+      if (_youtubeApiKey.isEmpty) {
+        debugPrint('YouTubeMusicService: API key is empty, falling back to scraping.');
+        throw Exception('API key is empty');
+      }
+
       final response = await http.get(Uri.parse(
           'https://www.googleapis.com/youtube/v3/search?part=snippet&q=${Uri.encodeComponent(query)}&type=video&key=$_youtubeApiKey&maxResults=20&videoCategoryId=10')).timeout(const Duration(seconds: 10));
 
@@ -85,6 +90,11 @@ class YouTubeMusicService {
   /// Get trending music videos using Data API v3
   Future<List<StreamSongModel>> getTrendingMusic() async {
     try {
+      if (_youtubeApiKey.isEmpty) {
+        debugPrint('YouTubeMusicService: API key is empty, falling back to scraping.');
+        throw Exception('API key is empty');
+      }
+
       // Use YouTube API for popular music videos in US or IN
       final response = await http.get(Uri.parse(
           'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=10&key=$_youtubeApiKey&maxResults=15')).timeout(const Duration(seconds: 10));

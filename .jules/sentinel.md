@@ -1,0 +1,7 @@
+## 2024-05-18 - Hardcoded YouTube API Key and Unmanaged API Calls
+
+**Vulnerability:** A YouTube API key was hardcoded in `lib/secrets.dart` making it vulnerable to exposure if committed to version control. Furthermore, API calls in `lib/services/youtube_music_service.dart` were made without checking if the dynamically retrieved API key was present, potentially resulting in malformed or unauthorized HTTP requests to external APIs. Additionally, an unmanaged `Stream.periodic` timer in `lib/controllers/audio_player_controller.dart` without a `dispose()` implementation was causing memory leaks and battery drain.
+
+**Learning:** Secrets should never be hardcoded and must be provided dynamically (e.g. at build time). When retrieving API keys dynamically at runtime, ensure that downstream services gracefully handle empty string values to prevent malformed requests. Also, when using controllers that manage background timers and streams, a `dispose()` method must be implemented to properly clean up resources, preventing memory leaks and battery drain.
+
+**Prevention:** Use `String.fromEnvironment()` or similar mechanisms to inject secrets during build time rather than storing them in code. Always validate the presence of required API keys before executing HTTP requests, providing graceful fallbacks when possible. Use a broadcast `StreamController` that manages its timer lifecycle through `onListen` and `onCancel` callbacks, and always implement `dispose()` in `ChangeNotifier` classes that instantiate streams or timers.

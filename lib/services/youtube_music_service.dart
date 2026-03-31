@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../models/stream_song_model.dart';
-import '../secrets.dart';
-
 /// Quality levels for streaming based on network conditions
 enum StreamingQuality {
   low,    // 64 kbps - for 2G
@@ -18,7 +16,7 @@ enum StreamingQuality {
 class YouTubeMusicService {
   final YoutubeExplode _yt = YoutubeExplode();
   StreamingQuality _preferredQuality = StreamingQuality.high;
-  static const String _youtubeApiKey = Secrets.youtubeApiKey;
+  static const String _youtubeApiKey = String.fromEnvironment('YOUTUBE_API_KEY', defaultValue: '');
   
   /// Set preferred streaming quality
   void setQuality(StreamingQuality quality) {
@@ -30,36 +28,40 @@ class YouTubeMusicService {
 
   /// Search for songs on YouTube using Data API v3
   Future<List<StreamSongModel>> searchSongs(String query) async {
-    try {
-      final response = await http.get(Uri.parse(
-          'https://www.googleapis.com/youtube/v3/search?part=snippet&q=${Uri.encodeComponent(query)}&type=video&key=$_youtubeApiKey&maxResults=20&videoCategoryId=10')).timeout(const Duration(seconds: 10));
+    if (_youtubeApiKey.isNotEmpty) {
+      try {
+        final response = await http.get(Uri.parse(
+            'https://www.googleapis.com/youtube/v3/search?part=snippet&q=${Uri.encodeComponent(query)}&type=video&key=$_youtubeApiKey&maxResults=20&videoCategoryId=10')).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
-        final data = json.decode(utf8.decode(response.bodyBytes));
-        final items = data['items'] as List<dynamic>? ?? [];
+        if (response.statusCode == 200) {
+          final data = json.decode(utf8.decode(response.bodyBytes));
+          final items = data['items'] as List<dynamic>? ?? [];
 
-        final songs = <StreamSongModel>[];
-        for (final item in items) {
-          final snippet = item['snippet'];
-          String title = snippet['title']?.toString() ?? '';
-          title = _unescapeHtml(title);
-          String artist = snippet['channelTitle']?.toString() ?? '';
-          artist = _unescapeHtml(artist);
-          
-          songs.add(StreamSongModel.fromYouTube(
-            videoId: item['id']['videoId'],
-            title: title,
-            artist: snippet['channelTitle'] ?? '',
-            thumbnailUrl: snippet['thumbnails']?['high']?['url'] ?? snippet['thumbnails']?['default']?['url'],
-            duration: Duration.zero, // Fast search doesn't return duration, default to zero
-          ));
+          final songs = <StreamSongModel>[];
+          for (final item in items) {
+            final snippet = item['snippet'];
+            String title = snippet['title']?.toString() ?? '';
+            title = _unescapeHtml(title);
+            String artist = snippet['channelTitle']?.toString() ?? '';
+            artist = _unescapeHtml(artist);
+
+            songs.add(StreamSongModel.fromYouTube(
+              videoId: item['id']['videoId'],
+              title: title,
+              artist: snippet['channelTitle'] ?? '',
+              thumbnailUrl: snippet['thumbnails']?['high']?['url'] ?? snippet['thumbnails']?['default']?['url'],
+              duration: Duration.zero, // Fast search doesn't return duration, default to zero
+            ));
+          }
+          return songs;
+        } else {
+          debugPrint('YouTubeMusicService: API search failed with ${response.statusCode}, falling back to scraping.');
         }
-        return songs;
-      } else {
-        debugPrint('YouTubeMusicService: API search failed with ${response.statusCode}, falling back to scraping.');
+      } catch (e) {
+        debugPrint('YouTubeMusicService: API Search error: $e');
       }
-    } catch (e) {
-      debugPrint('YouTubeMusicService: API Search error: $e');
+    } else {
+      debugPrint('YouTubeMusicService: API key is empty, skipping API call and falling back to scraping.');
     }
 
     // Fallback to youtube_explode if API returns error
@@ -84,40 +86,44 @@ class YouTubeMusicService {
 
   /// Get trending music videos using Data API v3
   Future<List<StreamSongModel>> getTrendingMusic() async {
-    try {
-      // Use YouTube API for popular music videos in US or IN
-      final response = await http.get(Uri.parse(
-          'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=10&key=$_youtubeApiKey&maxResults=15')).timeout(const Duration(seconds: 10));
+    if (_youtubeApiKey.isNotEmpty) {
+      try {
+        // Use YouTube API for popular music videos in US or IN
+        final response = await http.get(Uri.parse(
+            'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=10&key=$_youtubeApiKey&maxResults=15')).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
-        final data = json.decode(utf8.decode(response.bodyBytes));
-        final items = data['items'] as List<dynamic>? ?? [];
+        if (response.statusCode == 200) {
+          final data = json.decode(utf8.decode(response.bodyBytes));
+          final items = data['items'] as List<dynamic>? ?? [];
 
-        final songs = <StreamSongModel>[];
-        for (final item in items) {
-          final snippet = item['snippet'];
-          
-          // Parse duration (ISO 8601 format like PT1M45S)
-          Duration parsedDuration = Duration.zero;
-          try {
-            final durationStr = item['contentDetails']?['duration'] as String?;
-            if (durationStr != null) {
-              parsedDuration = _parseIsoDuration(durationStr);
-            }
-          } catch (_) {}
+          final songs = <StreamSongModel>[];
+          for (final item in items) {
+            final snippet = item['snippet'];
 
-          songs.add(StreamSongModel.fromYouTube(
-            videoId: item['id'],
-            title: _unescapeHtml(snippet['title']?.toString() ?? ''),
-            artist: _unescapeHtml(snippet['channelTitle']?.toString() ?? ''),
-            thumbnailUrl: snippet['thumbnails']?['high']?['url'] ?? snippet['thumbnails']?['default']?['url'],
-            duration: parsedDuration,
-          ));
+            // Parse duration (ISO 8601 format like PT1M45S)
+            Duration parsedDuration = Duration.zero;
+            try {
+              final durationStr = item['contentDetails']?['duration'] as String?;
+              if (durationStr != null) {
+                parsedDuration = _parseIsoDuration(durationStr);
+              }
+            } catch (_) {}
+
+            songs.add(StreamSongModel.fromYouTube(
+              videoId: item['id'],
+              title: _unescapeHtml(snippet['title']?.toString() ?? ''),
+              artist: _unescapeHtml(snippet['channelTitle']?.toString() ?? ''),
+              thumbnailUrl: snippet['thumbnails']?['high']?['url'] ?? snippet['thumbnails']?['default']?['url'],
+              duration: parsedDuration,
+            ));
+          }
+          return songs;
         }
-        return songs;
+      } catch (e) {
+        debugPrint('YouTubeMusicService: API Trending error: $e');
       }
-    } catch (e) {
-      debugPrint('YouTubeMusicService: API Trending error: $e');
+    } else {
+      debugPrint('YouTubeMusicService: API key is empty, skipping API call and falling back to scraping.');
     }
 
     // Fallback to youtube_explode
@@ -139,7 +145,6 @@ class YouTubeMusicService {
       return [];
     }
   }
-
   /// Parse YouTube ISO 8601 duration (PT#M#S) into Duration
   Duration _parseIsoDuration(String isoDuration) {
     int hours = 0;

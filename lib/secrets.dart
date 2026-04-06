@@ -1,5 +1,6 @@
 class Secrets {
-  // TODO: Add your YouTube Data API Key here.
+  // Use a build-time environment variable instead of a hardcoded string.
   // Obtain one from https://console.cloud.google.com/apis/credentials
-  static const String youtubeApiKey = 'YOUR_API_KEY_HERE';
+  // Run with: flutter run --dart-define=YOUTUBE_API_KEY=YOUR_API_KEY
+  static const String youtubeApiKey = String.fromEnvironment('YOUTUBE_API_KEY', defaultValue: '');
 }

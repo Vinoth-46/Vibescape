@@ -1,0 +1,4 @@
+## 2024-11-20 - Hardcoded API Key Exposure
+**Vulnerability:** Found a hardcoded YouTube Data API key placeholder in `lib/secrets.dart` that could easily be replaced with a real key and accidentally committed to version control.
+**Learning:** Dart code should use `const String.fromEnvironment('YOUTUBE_API_KEY', defaultValue: '')` instead of hardcoding strings to securely pass build-time secrets and avoid exposing them in source code. When retrieving API keys dynamically, downstream services like `YouTubeMusicService` must gracefully handle empty string values to prevent malformed or unauthorized HTTP requests to external APIs.
+**Prevention:** Enforce the use of environment variables using `--dart-define` for all secrets and API keys instead of inline string constants. Always include fallback or null-check logic for external API interactions in case the keys are not provided at build time.

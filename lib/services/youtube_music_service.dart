@@ -30,11 +30,12 @@ class YouTubeMusicService {
 
   /// Search for songs on YouTube using Data API v3
   Future<List<StreamSongModel>> searchSongs(String query) async {
-    try {
-      final response = await http.get(Uri.parse(
-          'https://www.googleapis.com/youtube/v3/search?part=snippet&q=${Uri.encodeComponent(query)}&type=video&key=$_youtubeApiKey&maxResults=20&videoCategoryId=10')).timeout(const Duration(seconds: 10));
+    if (_youtubeApiKey.isNotEmpty) {
+      try {
+        final response = await http.get(Uri.parse(
+            'https://www.googleapis.com/youtube/v3/search?part=snippet&q=${Uri.encodeComponent(query)}&type=video&key=$_youtubeApiKey&maxResults=20&videoCategoryId=10')).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
+        if (response.statusCode == 200) {
         final data = json.decode(utf8.decode(response.bodyBytes));
         final items = data['items'] as List<dynamic>? ?? [];
 
@@ -53,16 +54,19 @@ class YouTubeMusicService {
             thumbnailUrl: snippet['thumbnails']?['high']?['url'] ?? snippet['thumbnails']?['default']?['url'],
             duration: Duration.zero, // Fast search doesn't return duration, default to zero
           ));
+          }
+          return songs;
+        } else {
+          debugPrint('YouTubeMusicService: API search failed with ${response.statusCode}, falling back to scraping.');
         }
-        return songs;
-      } else {
-        debugPrint('YouTubeMusicService: API search failed with ${response.statusCode}, falling back to scraping.');
+      } catch (e) {
+        debugPrint('YouTubeMusicService: API Search error: $e');
       }
-    } catch (e) {
-      debugPrint('YouTubeMusicService: API Search error: $e');
+    } else {
+      debugPrint('YouTubeMusicService: API Key is empty, falling back to scraping.');
     }
 
-    // Fallback to youtube_explode if API returns error
+    // Fallback to youtube_explode if API returns error or key is empty
     try {
       final searchResults = await _yt.search.search('$query music').timeout(const Duration(seconds: 10));
       final songs = <StreamSongModel>[];
@@ -84,12 +88,13 @@ class YouTubeMusicService {
 
   /// Get trending music videos using Data API v3
   Future<List<StreamSongModel>> getTrendingMusic() async {
-    try {
-      // Use YouTube API for popular music videos in US or IN
-      final response = await http.get(Uri.parse(
-          'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=10&key=$_youtubeApiKey&maxResults=15')).timeout(const Duration(seconds: 10));
+    if (_youtubeApiKey.isNotEmpty) {
+      try {
+        // Use YouTube API for popular music videos in US or IN
+        final response = await http.get(Uri.parse(
+            'https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&chart=mostPopular&regionCode=IN&videoCategoryId=10&key=$_youtubeApiKey&maxResults=15')).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
+        if (response.statusCode == 200) {
         final data = json.decode(utf8.decode(response.bodyBytes));
         final items = data['items'] as List<dynamic>? ?? [];
 
@@ -113,11 +118,14 @@ class YouTubeMusicService {
             thumbnailUrl: snippet['thumbnails']?['high']?['url'] ?? snippet['thumbnails']?['default']?['url'],
             duration: parsedDuration,
           ));
+          }
+          return songs;
         }
-        return songs;
+      } catch (e) {
+        debugPrint('YouTubeMusicService: API Trending error: $e');
       }
-    } catch (e) {
-      debugPrint('YouTubeMusicService: API Trending error: $e');
+    } else {
+      debugPrint('YouTubeMusicService: API Key is empty, falling back to scraping.');
     }
 
     // Fallback to youtube_explode

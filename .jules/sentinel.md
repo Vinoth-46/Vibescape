@@ -1,0 +1,4 @@
+## 2024-05-15 - [CRITICAL] Hardcoded YouTube API Key Removed
+**Vulnerability:** A hardcoded YouTube Data API key was committed to the repository in `lib/secrets.dart`, exposing it to potential misuse and quota exhaustion.
+**Learning:** When transitioning from hardcoded secrets to build-time environment variables (`String.fromEnvironment`), it's crucial to implement a graceful fallback mechanism. Because downstream services (like Google API endpoints) can throw errors or malform requests if given an empty key, defensive checks (`if (apiKey.isNotEmpty)`) must be added to route the application to fallback scraper services.
+**Prevention:** Never commit API keys in code. Use `--dart-define` for secrets, and always write explicit null or empty-string checks for these dynamic values to maintain application stability without the secret.

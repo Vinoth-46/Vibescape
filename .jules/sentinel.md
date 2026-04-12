@@ -1,0 +1,4 @@
+## 2024-11-20 - Hardcoded API Key Exposure and Missing Environment Variables
+**Vulnerability:** A hardcoded YouTube API key was stored in `lib/secrets.dart` and imported across the application, which could leak the credential if the repository were public or decompiled.
+**Learning:** Storing secrets in plain text files within the source tree is a critical security vulnerability. It makes it trivial for an attacker to extract API keys. Additionally, when switching to environment variables (`String.fromEnvironment`), downstream services must check for empty values to gracefully handle missing keys and prevent malformed HTTP requests.
+**Prevention:** Never hardcode secrets. Always use build-time environment variables (`--dart-define`) and retrieve them using `String.fromEnvironment`. Ensure robust error handling for missing configuration values in all services connecting to external APIs.
